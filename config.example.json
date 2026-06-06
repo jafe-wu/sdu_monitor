@@ -1,0 +1,77 @@
+{
+  "webhook_url": "",
+  "llm_api_key": "YOUR_DEEPSEEK_API_KEY",
+  "llm_api_base": "https://api.deepseek.com",
+  "llm_model": "deepseek-chat",
+  "server_host": "127.0.0.1",
+  "server_port": 8899,
+  "keywords_include": [
+    "比赛",
+    "竞赛",
+    "大赛",
+    "挑战杯",
+    "选拔赛",
+    "创赛",
+    "建模",
+    "讲座",
+    "论坛",
+    "学术",
+    "报告",
+    "院士",
+    "志愿",
+    "实践",
+    "支教",
+    "西部计划",
+    "招募",
+    "调研",
+    "活动",
+    "报名",
+    "参赛"
+  ],
+  "keywords_exclude": [
+    "公示"
+  ],
+  "sources": [
+    {
+      "name": "青春山大",
+      "url": "https://www.youth.sdu.edu.cn/list.jsp?urltype=tree.TreeTempUrl&wbtreeid=1004",
+      "type": "youth"
+    },
+    {
+      "name": "学术预告",
+      "url": "https://www.view.sdu.edu.cn/xsyg.htm",
+      "type": "view_xsyg"
+    },
+    {
+      "name": "校园动态",
+      "url": "https://www.view.sdu.edu.cn/xydt.htm",
+      "type": "view_xydt"
+    },
+    {
+      "name": "学生在线",
+      "url": "https://online.sdu.edu.cn/txtlist.jsp?urltype=tree.TreeTempUrl&wbtreeid=1016",
+      "type": "online"
+    },
+    {
+      "name": "社团活动",
+      "url": "https://online.sdu.edu.cn/txtlist.jsp?urltype=tree.TreeTempUrl&wbtreeid=1023",
+      "type": "online"
+    },
+    {
+      "name": "控制学院",
+      "url": "https://control.sdu.edu.cn/xsgz/tzgg.htm",
+      "type": "control",
+      "frozen": true,
+      "note": "学工通知栏目停更于2025-10，保留源但不参与推送排序"
+    }
+  ],
+  "server_chan_key": "YOUR_SERVER_CHAN_KEY",
+  "werss_db": "/tmp/werss-data/data/db.db",
+  "werss_mysql": "mysql+pymysql://user:pass@host:3306/werss",
+  "werss_mps": {
+    "MP_WXS_3081045027": "🏫 山东大学",
+    "MP_WXS_3014527921": "🎓 SDU控小智",
+    "MP_WXS_3004373690": "🏛️ 山东大学学生会",
+    "MP_WXS_3091131803": "🚩 青春山大(团委)"
+  }
+}

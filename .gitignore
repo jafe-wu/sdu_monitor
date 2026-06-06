@@ -1,0 +1,18 @@
+# 敏感文件
+config.json
+*.db
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+
+# 环境
+.env
+venv/
+
+# 日志
+*.log

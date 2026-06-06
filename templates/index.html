@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>山大活动墙 · sdu_monitor</title>
+<style>
+:root {
+  --red: #8b1a1a; --red-light: #fff5f5;
+  --bg: #f5f5f5; --card: #fff; --text: #333; --muted: #999;
+  --border: #e0e0e0; --shadow: 0 1px 3px rgba(0,0,0,.08);
+  --score-high: #2e7d32; --score-mid: #f57c00; --score-low: #999;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); }
+.layout { display:flex; max-width:1100px; margin:0 auto; min-height:100vh; }
+
+/* ── Header ── */
+.header { background:var(--red); color:#fff; padding:14px 20px; position:sticky; top:0; z-index:100; box-shadow:0 2px 8px rgba(0,0,0,.15); display:flex; justify-content:space-between; align-items:center; }
+.header h1 { font-size:18px; font-weight:600; }
+.header .sub { font-size:11px; opacity:.75; }
+.header .actions { display:flex; gap:8px; }
+.header .btn { padding:6px 14px; border-radius:4px; border:none; cursor:pointer; font-size:12px; font-weight:500; }
+.btn-report { background:rgba(255,255,255,.2); color:#fff; }
+.btn-report:hover { background:rgba(255,255,255,.35); }
+.btn-refresh { background:#fff; color:var(--red); }
+.btn-refresh:hover { background:#f0f0f0; }
+
+/* ── Main ── */
+.main { flex:1; padding:16px; min-width:0; }
+.toolbar { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; align-items:center; }
+.search-box { flex:1; min-width:140px; padding:8px 12px; border:1px solid var(--border); border-radius:6px; font-size:13px; outline:none; }
+.search-box:focus { border-color:var(--red); }
+.filter-tabs { display:flex; gap:4px; flex-wrap:wrap; }
+.filter-tab { padding:6px 12px; border:1px solid var(--border); border-radius:16px; background:var(--card); cursor:pointer; font-size:12px; white-space:nowrap; transition:all .15s; }
+.filter-tab:hover { border-color:var(--red); }
+.filter-tab.active { background:var(--red); color:#fff; border-color:var(--red); }
+.filter-tab .count { font-size:10px; opacity:.7; }
+
+/* ── Cards ── */
+.loading { text-align:center; padding:40px; color:var(--muted); }
+.empty { text-align:center; padding:60px 20px; color:var(--muted); }
+.empty .icon { font-size:48px; margin-bottom:12px; }
+.date-group { margin-bottom:20px; }
+.date-head { font-size:14px; font-weight:600; color:#666; margin-bottom:8px; padding-bottom:4px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; }
+.date-head .count { font-size:11px; color:var(--muted); }
+.card { background:var(--card); border-radius:8px; padding:14px; margin-bottom:8px; box-shadow:var(--shadow); cursor:pointer; transition:box-shadow .15s; border-left:3px solid transparent; }
+.card:hover { box-shadow:0 2px 8px rgba(0,0,0,.12); }
+.card.red-border { border-left-color:#e53935; }
+.card.yellow-border { border-left-color:#f9a825; }
+.card .title { font-size:14px; font-weight:500; line-height:1.5; margin-bottom:6px; }
+.card .title a { color:inherit; text-decoration:none; }
+.card .meta { font-size:11px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.source-badge { display:inline-block; padding:1px 7px; border-radius:3px; font-size:10px; }
+.src-青春山大 { background:#fff3e0; color:#e65100; }
+.src-学术预告 { background:#e8eaf6; color:#283593; }
+.src-校园动态 { background:#e8f5e9; color:#2e7d32; }
+.src-学生在线 { background:#fce4ec; color:#c62828; }
+.src-社团活动 { background:#f3e5f5; color:#6a1b9a; }
+.src-控制学院 { background:#eee; color:#666; }
+.score-row { display:flex; align-items:center; gap:8px; margin-top:6px; }
+.score-bar { flex:1; height:5px; border-radius:3px; background:#eee; overflow:hidden; }
+.score-bar-fill { height:100%; border-radius:3px; transition:width .3s; }
+.score-val { font-size:12px; font-weight:700; min-width:36px; text-align:right; }
+.score-hi { color:var(--score-high); }
+.score-md { color:var(--score-mid); }
+.score-lo { color:var(--score-low); }
+.card-tags { display:flex; gap:4px; flex-wrap:wrap; margin-top:6px; }
+.tag { font-size:10px; padding:2px 7px; border-radius:10px; }
+.tag-red { background:#ffebee; color:#c62828; }
+.tag-yellow { background:#fff8e1; color:#f57f17; }
+.tag-blue { background:#e3f2fd; color:#1565c0; }
+.tag-green { background:#e8f5e9; color:#2e7d32; }
+
+/* ── Calendar Sidebar ── */
+.sidebar { width:220px; padding:16px 12px; border-left:1px solid var(--border); background:var(--card); position:sticky; top:60px; height:calc(100vh - 60px); overflow-y:auto; flex-shrink:0; }
+.sidebar h3 { font-size:12px; text-transform:uppercase; color:var(--muted); margin-bottom:10px; letter-spacing:.05em; }
+.cal-month { font-size:11px; color:var(--muted); margin:8px 0 4px; }
+.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; font-size:10px; text-align:center; }
+.cal-day { padding:4px 2px; border-radius:3px; cursor:pointer; transition:all .15s; }
+.cal-day:hover { background:#f0f0f0; }
+.cal-day.has-activity { background:#ffcdd2; color:#c62828; font-weight:600; }
+.cal-day.has-activity:hover { background:#ef9a9a; }
+.cal-day.today { border:1px solid var(--red); }
+.cal-day.empty { color:#ccc; }
+.date-picker-row { margin-bottom:10px; }
+.date-picker-row input { width:100%; padding:6px 8px; border:1px solid var(--border); border-radius:4px; font-size:12px; }
+
+/* ── Detail Overlay ── */
+.overlay { display:none; position:fixed; top:0;left:0;right:0;bottom:0; background:rgba(0,0,0,.5); z-index:200; justify-content:center; align-items:flex-start; padding:40px 16px; overflow-y:auto; }
+.overlay.show { display:flex; }
+.panel { background:var(--card); border-radius:12px; padding:24px; max-width:640px; width:100%; position:relative; }
+.panel .close { position:absolute; top:12px; right:16px; font-size:22px; cursor:pointer; color:var(--muted); line-height:1; }
+.panel .close:hover { color:var(--text); }
+.panel h2 { font-size:17px; margin-bottom:14px; line-height:1.5; }
+.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; font-size:13px; }
+.info-grid .label { color:var(--muted); font-size:11px; }
+.info-grid .val { color:var(--text); }
+.score-section { background:#f9f9f9; border-radius:8px; padding:14px; margin:12px 0; }
+.score-section .big-score { font-size:28px; font-weight:700; }
+.score-section .big-bar { flex:1; height:8px; border-radius:4px; background:#eee; margin:8px 0; overflow:hidden; }
+.score-section .big-bar-fill { height:100%; border-radius:4px; }
+.detail-text { margin-top:14px; padding-top:14px; border-top:1px solid var(--border); font-size:13px; color:#666; line-height:1.8; max-height:300px; overflow-y:auto; white-space:pre-wrap; }
+.detail-link { display:inline-block; margin-top:12px; color:var(--red); font-size:13px; text-decoration:none; }
+.detail-link:hover { text-decoration:underline; }
+
+/* ── Report Popup ── */
+.report-popup { display:none; position:fixed; top:0;left:0;right:0;bottom:0; background:rgba(0,0,0,.5); z-index:300; justify-content:center; align-items:flex-start; padding:40px 16px; overflow-y:auto; }
+.report-popup.show { display:flex; }
+.report-content { background:var(--card); border-radius:12px; padding:24px; max-width:600px; width:100%; }
+.report-content h3 { margin-bottom:12px; }
+.report-md { background:#fafafa; border:1px solid var(--border); border-radius:6px; padding:16px; font-size:13px; line-height:1.7; white-space:pre-wrap; max-height:500px; overflow-y:auto; }
+.report-md h2 { font-size:15px; margin:12px 0 6px; }
+.report-md h3 { font-size:13px; margin:10px 0 4px; }
+.report-actions { display:flex; gap:8px; margin-top:14px; justify-content:flex-end; }
+.report-actions .btn { padding:8px 18px; border-radius:6px; border:none; cursor:pointer; font-size:13px; }
+.btn-push { background:var(--red); color:#fff; }
+.btn-push:hover { opacity:.9; }
+.btn-close { background:#eee; color:#666; }
+
+/* ── Responsive ── */
+@media (max-width:768px) {
+  .sidebar { display:none; }
+  .layout { display:block; }
+}
+@media (max-width:500px) {
+  .header { padding:10px 14px; }
+  .header h1 { font-size:15px; }
+  .main { padding:10px; }
+  .info-grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>山大活动墙</h1>
+    <div class="sub" id="status-bar">加载中...</div>
+  </div>
+  <div class="actions">
+    <button class="btn btn-report" onclick="openReport()">📋 日报</button>
+    <button class="btn btn-refresh" onclick="refresh()">🔄 刷新</button>
+  </div>
+</div>
+
+<div class="layout">
+<div class="main">
+  <div class="toolbar">
+    <input class="search-box" type="text" id="search" placeholder="搜索活动标题/正文/摘要..." oninput="search()">
+    <div class="filter-tabs" id="filter-tabs">
+      <button class="filter-tab active" data-cat="" onclick="filterCat(this,'')">全部</button>
+      <button class="filter-tab" data-cat="red" onclick="filterCat(this,'red')">🔴 报名</button>
+      <button class="filter-tab" data-cat="yellow" onclick="filterCat(this,'yellow')">🟡 讲座</button>
+      <button class="filter-tab" data-cat="other" onclick="filterCat(this,'other')">⚪ 资讯</button>
+    </div>
+    <input type="date" id="date-from" onchange="loadActivities()" style="padding:6px 8px;border:1px solid var(--border);border-radius:4px;font-size:12px;width:120px">
+  </div>
+
+  <div id="content"><div class="loading">加载中...</div></div>
+  <div class="pagination" id="pager" style="display:flex;justify-content:center;gap:8px;margin-top:16px"></div>
+</div>
+
+<div class="sidebar">
+  <h3>📅 活动日历</h3>
+  <div class="date-picker-row">
+    <input type="date" id="cal-picker" onchange="jumpToDate()">
+  </div>
+  <div id="calendar"></div>
+</div>
+</div>
+
+<!-- Detail overlay -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeDetail()">
+  <div class="panel" id="panel"></div>
+</div>
+
+<!-- Report popup -->
+<div class="report-popup" id="report-popup" onclick="if(event.target===this)closeReport()">
+  <div class="report-content">
+    <h3>📋 今日活动日报</h3>
+    <div class="report-md" id="report-md">加载中...</div>
+    <div class="report-actions">
+      <button class="btn btn-close" onclick="closeReport()">关闭</button>
+      <button class="btn btn-push" onclick="pushToWechat()">📤 推送到微信</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──
+let currentCat = "", currentKeyword = "", currentPage = 1;
+let currentDateFrom = "", allActivities = [];
+
+// ── Init ──
+async function init() {
+  await loadStatus();
+  await loadSources();
+  await loadCalendar();
+  loadActivities();
+}
+init();
+
+async function loadStatus() {
+  try {
+    const r = await fetch("/api/status"), d = await r.json();
+    document.getElementById("status-bar").textContent =
+      d.last_fetch ? `共 ${d.total_activities} 条 | 上次抓取: ${d.last_fetch.run_at}` : "暂无数据";
+  } catch(e) {}
+}
+
+async function loadSources() {
+  try {
+    const r = await fetch("/api/sources"), sources = await r.json();
+    const container = document.getElementById("filter-tabs");
+    sources.forEach(s => {
+      const btn = document.createElement("button");
+      btn.className = "filter-tab";
+      btn.dataset.source = s.name;
+      btn.textContent = `${s.name} (${s.count})`;
+      btn.onclick = () => filterSource(btn, s.name);
+      container.appendChild(btn);
+    });
+  } catch(e) {}
+}
+
+let currentSource = "";
+function filterSource(btn, src) {
+  document.querySelectorAll(".filter-tab[data-source]").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  // Unselect category filter
+  document.querySelectorAll(".filter-tab[data-cat]").forEach(b => b.classList.remove("active"));
+  document.querySelector(".filter-tab[data-cat='']").classList.add("active");
+  currentSource = src; currentCat = ""; currentPage = 1;
+  loadActivities();
+}
+
+function filterCat(btn, cat) {
+  document.querySelectorAll(".filter-tab[data-cat]").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.querySelectorAll(".filter-tab[data-source]").forEach(b => b.classList.remove("active"));
+  currentCat = cat; currentSource = ""; currentPage = 1;
+  loadActivities();
+}
+
+function search() {
+  currentKeyword = document.getElementById("search").value.trim();
+  currentPage = 1;
+  loadActivities();
+}
+
+async function loadActivities() {
+  const content = document.getElementById("content");
+  content.innerHTML = '<div class="loading">⏳ 加载中...</div>';
+
+  let dateFrom = document.getElementById("date-from").value;
+  const params = new URLSearchParams();
+  if (currentSource) params.set("source", currentSource);
+  if (currentKeyword) params.set("keyword", currentKeyword);
+  if (dateFrom) params.set("date_from", dateFrom);
+  params.set("page", currentPage);
+  params.set("per_page", 50);
+
+  try {
+    const r = await fetch(`/api/activities?${params}`), data = await r.json();
+    let acts = data.activities;
+
+    // Fetch scores for display
+    try {
+      const sr = await fetch("/api/scores"), sd = await sr.json();
+      const scoreMap = {};
+      sd.activities.forEach(a => { scoreMap[a.id] = a; });
+      acts = acts.map(a => ({...a, score: (scoreMap[a.id]||{}).score||0,
+        score_tags: (scoreMap[a.id]||{}).score_tags||[],
+        score_category: (scoreMap[a.id]||{}).score_category||""}));
+    } catch(e) {}
+
+    // Category filter
+    if (currentCat === "red") acts = acts.filter(a => a.score >= 60);
+    else if (currentCat === "yellow") acts = acts.filter(a => a.score >= 30 && a.score < 60);
+    else if (currentCat === "other") acts = acts.filter(a => a.score < 30);
+
+    renderActivities(acts, content);
+    renderPager(data.total_pages);
+  } catch(e) {
+    content.innerHTML = '<div class="empty"><div class="icon">⚠</div>加载失败</div>';
+  }
+}
+
+function renderActivities(activities, container) {
+  if (!activities.length) {
+    container.innerHTML = '<div class="empty"><div class="icon">📭</div>暂无活动</div>';
+    return;
+  }
+  const groups = {};
+  activities.forEach(a => { const d = a.date||"未知"; if(!groups[d]) groups[d]=[]; groups[d].push(a); });
+  let html = "";
+  for (const [date, items] of Object.entries(groups)) {
+    html += `<div class="date-group"><div class="date-head"><span>${fmtDate(date)}</span><span class="count">${items.length} 条</span></div>`;
+    items.forEach(a => { html += renderCard(a); });
+    html += `</div>`;
+  }
+  container.innerHTML = html;
+}
+
+function renderCard(a) {
+  const s = a.score || 0;
+  let cls = "", scCls = "score-lo";
+  if (s >= 60) { cls = "red-border"; scCls = "score-hi"; }
+  else if (s >= 30) { cls = "yellow-border"; scCls = "score-md"; }
+
+  let tags = "";
+  (a.score_tags||[]).slice(0,3).forEach(t => {
+    let tc = "tag-blue";
+    if (t.includes("🏆")||t.includes("🔥")||t.includes("🏅")) tc = "tag-red";
+    else if (t.includes("⭐")||t.includes("💡")) tc = "tag-yellow";
+    else if (t.includes("📖")||t.includes("🤝")) tc = "tag-green";
+    tags += `<span class="tag ${tc}">${t}</span>`;
+  });
+
+  const srcCls = `src-${a.source}`;
+  return `
+    <div class="card ${cls}" onclick="openDetail('${enc(a.id)}')">
+      <div class="title">${esc(a.title)}</div>
+      <div class="meta">
+        <span class="source-badge ${srcCls}">${esc(a.source)}</span>
+        ${a.ai_data&&a.ai_data.deadline&&a.ai_data.deadline!=="未提及"?`<span>⏰ ${esc(a.ai_data.deadline)}</span>`:""}
+      </div>
+      ${tags?`<div class="card-tags">${tags}</div>`:""}
+      <div class="score-row">
+        <div class="score-bar"><div class="score-bar-fill" style="width:${Math.min(s,100)}%;background:${s>=60?'#2e7d32':s>=30?'#f57c00':'#bbb'}"></div></div>
+        <span class="score-val ${scCls}">${s}/100</span>
+      </div>
+    </div>`;
+}
+
+function renderPager(total) {
+  const p = document.getElementById("pager");
+  if (total<=1){p.innerHTML="";return;}
+  p.innerHTML = `
+    <button ${currentPage<=1?"disabled":""} onclick="goPage(${currentPage-1})" style="padding:6px 16px;border:1px solid var(--border);border-radius:4px;background:var(--card);cursor:pointer">← 上一页</button>
+    <span style="padding:6px 12px;font-size:13px">${currentPage}/${total}</span>
+    <button ${currentPage>=total?"disabled":""} onclick="goPage(${currentPage+1})" style="padding:6px 16px;border:1px solid var(--border);border-radius:4px;background:var(--card);cursor:pointer">下一页 →</button>`;
+}
+function goPage(p){currentPage=p;loadActivities();window.scrollTo(0,0);}
+
+// ── Detail ──
+async function openDetail(id) {
+  const overlay=document.getElementById("overlay"), panel=document.getElementById("panel");
+  panel.innerHTML='<div class="loading">加载中...</div>'; overlay.classList.add("show");
+  try {
+    const r=await fetch(`/api/activity/${id}`), a=await r.json();
+    if(a.error){panel.innerHTML='<div class="empty">未找到</div>';return;}
+    const ai=a.ai_data||{};
+    let info="";
+    if(ai.deadline&&ai.deadline!=="未提及") info+=`<div class="label">截止</div><div class="val">⏰ ${esc(ai.deadline)}</div>`;
+    if(ai.time&&ai.time!=="未提及") info+=`<div class="label">时间</div><div class="val">${esc(ai.time)}</div>`;
+    if(ai.location&&ai.location!=="未提及") info+=`<div class="label">地点</div><div class="val">📍 ${esc(ai.location)}</div>`;
+    if(ai.eligibility&&ai.eligibility!=="未提及") info+=`<div class="label">对象</div><div class="val">${esc(ai.eligibility)}</div>`;
+    if(ai.signup&&ai.signup!=="未提及") info+=`<div class="label">报名</div><div class="val">${esc(ai.signup)}</div>`;
+
+    const s = a.score||0;
+    let scCls = s>=60?"score-hi":s>=30?"score-md":"score-lo";
+    let sTags = (a.score_tags||[]).map(t=>`<span class="tag tag-red">${t}</span>`).join("");
+
+    panel.innerHTML=`
+      <span class="close" onclick="closeDetail()">✕</span>
+      <h2>${esc(a.title)}</h2>
+      <div class="meta" style="margin-bottom:10px">
+        <span class="source-badge src-${esc(a.source)}">${esc(a.source)}</span>
+        <span>${a.date||""}</span>
+      </div>
+      ${info?`<div class="info-grid">${info}</div>`:""}
+      <div class="score-section">
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="big-score ${scCls}">${s}</span><span style="font-size:12px;color:var(--muted)">/100 综测相关性</span>
+        </div>
+        <div class="big-bar"><div class="big-bar-fill" style="width:${s}%;background:${s>=60?'#2e7d32':s>=30?'#f57c00':'#bbb'}"></div></div>
+        ${sTags?`<div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap">${sTags}</div>`:""}
+        <div style="margin-top:6px;font-size:11px;color:var(--muted)">创新素养45 + 劳动素养25 + 文艺15 + 身心15</div>
+      </div>
+      ${a.full_text?`<div class="detail-text">${esc(a.full_text.substring(0,2500))}</div>`:""}
+      <a class="detail-link" href="${esc(a.link)}" target="_blank">查看原文 →</a>
+    `;
+  }catch(e){panel.innerHTML='<div class="empty">加载失败</div>';}
+}
+function closeDetail(){document.getElementById("overlay").classList.remove("show");}
+
+// ── Report ──
+async function openReport() {
+  document.getElementById("report-popup").classList.add("show");
+  document.getElementById("report-md").textContent = "生成中...";
+  try {
+    const r = await fetch("/api/report");
+    document.getElementById("report-md").textContent = await r.text();
+  } catch(e) {
+    document.getElementById("report-md").textContent = "生成失败: " + e;
+  }
+}
+function closeReport(){document.getElementById("report-popup").classList.remove("show");}
+
+async function pushToWechat() {
+  const md = document.getElementById("report-md").textContent;
+  if (!md || md === "生成中...") return alert("请先生成日报");
+  const btn = document.querySelector(".btn-push");
+  btn.textContent = "发送中..."; btn.disabled = true;
+  try {
+    const r = await fetch("/api/push_openclaw", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({message: md})
+    });
+    const d = await r.json();
+    alert(d.ok ? "已推送到微信 ✅" : "推送失败: " + (d.error||""));
+  } catch(e) {
+    alert("推送失败: " + e);
+  }
+  btn.textContent = "📤 推送到微信"; btn.disabled = false;
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/refresh", {method:"POST"}), d = await r.json();
+    document.getElementById("status-bar").textContent = "抓取中...";
+    setTimeout(() => { loadStatus(); loadActivities(); }, 5000);
+  } catch(e) {}
+}
+
+// ── Calendar ──
+async function loadCalendar() {
+  try {
+    const r = await fetch("/api/dates"), dates = await r.json();
+    renderCalendar(dates);
+  } catch(e) {}
+}
+
+function renderCalendar(dates) {
+  const cal = document.getElementById("calendar");
+  const now = new Date();
+  const year = now.getFullYear(), month = now.getMonth();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const firstDay = new Date(year, month, 1).getDay();
+
+  const dateSet = new Set(dates);
+  let html = `<div class="cal-month">${year}年${month+1}月</div>`;
+  html += `<div class="cal-grid">`;
+  ["日","一","二","三","四","五","六"].forEach(d => html += `<span style="color:var(--muted)">${d}</span>`);
+
+  for (let i=0; i<firstDay; i++) html += `<span class="cal-day empty"></span>`;
+  for (let d=1; d<=daysInMonth; d++) {
+    const ds = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const has = dateSet.has(ds);
+    const today = ds===now.toISOString().slice(0,10)?" today":"";
+    html += `<span class="cal-day${has?' has-activity':''}${today}" ${has?`onclick="jumpToDate('${ds}')" title="${ds}: 有活动"`:""}>${d}</span>`;
+  }
+  html += `</div>`;
+  cal.innerHTML = html;
+}
+
+function jumpToDate(ds) {
+  if (!ds) ds = document.getElementById("cal-picker").value;
+  if (!ds) return;
+  document.getElementById("date-from").value = ds;
+  loadActivities();
+  loadCalendar();
+}
+
+// ── Utils ──
+function fmtDate(d) {
+  if (!d||d==="unknown") return "未知日期";
+  const p = d.split("-");
+  if (p.length===3) {
+    const w = ["周日","周一","周二","周三","周四","周五","周六"];
+    const dt = new Date(+p[0],+p[1]-1,+p[2]);
+    return `${p[0]}年${+p[1]}月${+p[2]}日 ${w[dt.getDay()]}`;
+  }
+  return d;
+}
+function esc(s) {
+  if (!s) return "";
+  const div = document.createElement("div");
+  div.textContent = s;
+  return div.innerHTML;
+}
+function enc(s) { return encodeURIComponent(s); }
+</script>
+</body>
+</html>
